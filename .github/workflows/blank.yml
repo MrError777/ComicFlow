@@ -1,36 +1,154 @@
-# This is a basic workflow to help you get started with Actions
+name: Android CI & Release
 
-name: CI
-
-# Controls when the workflow will run
 on:
-  # Triggers the workflow on push or pull request events but only for the "main" branch
   push:
-    branches: [ "main" ]
+    branches:
+      - main
+    tags:
+      - "v*"
   pull_request:
-    branches: [ "main" ]
-
-  # Allows you to run this workflow manually from the Actions tab
+    branches:
+      - main
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publish GitHub Release with release APK attached"
+        required: false
+        type: boolean
+        default: true
+      release_tag:
+        description: "Override release tag (defaults to v<versionName>)"
+        required: false
+        type: string
+        default: ""
 
-# A workflow run is made up of one or more jobs that can run sequentially or in parallel
+permissions:
+  contents: write
+
 jobs:
-  # This workflow contains a single job called "build"
   build:
-    # The type of runner that the job will run on
+    name: Build, Test & Package APK
     runs-on: ubuntu-latest
 
-    # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
-      # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      # Runs a single command using the runners shell
-      - name: Run a one-line script
-        run: echo Hello, world!
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
 
-      # Runs a set of commands using the runners shell
-      - name: Run a multi-line script
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Read app version
+        id: version
         run: |
-          echo Add other actions to build,
-          echo test, and deploy your project.
+          APP_VERSION=$(grep -E 'versionName[[:space:]]*=' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
+          if [ -z "$APP_VERSION" ]; then
+            APP_VERSION="0.1"
+          fi
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            RELEASE_TAG="${{ github.ref_name }}"
+          elif [ -n "${{ inputs.release_tag }}" ]; then
+            RELEASE_TAG="${{ inputs.release_tag }}"
+          else
+            RELEASE_TAG="v${APP_VERSION}"
+          fi
+          echo "app_version=${APP_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "release_tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare build config and keystores
+        env:
+          SECRET_KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          SECRET_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          SECRET_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+
+          # Secrets Gradle Plugin expects .env (copied from .env.example if absent)
+          if [ ! -f .env ] && [ -f .env.example ]; then
+            cp .env.example .env
+          fi
+
+          # Ensure debug keystore exists for debugConfig signing
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -noprompt -keystore debug.keystore \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+          # Configure release keystore from repository secrets or generate a CI upload keystore
+          RELEASE_KEYSTORE="$RUNNER_TEMP/release-upload.jks"
+          if [ -n "$SECRET_KEYSTORE_BASE64" ] && [ -n "$SECRET_STORE_PASSWORD" ] && [ -n "$SECRET_KEY_PASSWORD" ]; then
+            echo "$SECRET_KEYSTORE_BASE64" | base64 --decode > "$RELEASE_KEYSTORE"
+            echo "KEYSTORE_PATH=$RELEASE_KEYSTORE" >> "$GITHUB_ENV"
+            echo "STORE_PASSWORD=$SECRET_STORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$SECRET_KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "Using repository secret release keystore."
+          else
+            CI_PASS="comicflow-ci-upload"
+            keytool -genkeypair -noprompt -keystore "$RELEASE_KEYSTORE" \
+              -storepass "$CI_PASS" -alias upload -keypass "$CI_PASS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=ComicFlow Release,O=ComicFlow,C=US"
+            echo "KEYSTORE_PATH=$RELEASE_KEYSTORE" >> "$GITHUB_ENV"
+            echo "STORE_PASSWORD=$CI_PASS" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$CI_PASS" >> "$GITHUB_ENV"
+            echo "::notice::KEYSTORE_BASE64 secret not set; signed release APK using generated CI upload key."
+          fi
+
+      - name: Run unit tests
+        run: ./gradlew :app:testDebugUnitTest --tests "com.example.comicflow.ComicFlowCoreUnitTest" --tests "com.example.ExampleUnitTest"
+
+      - name: Build Debug & Release APKs
+        run: ./gradlew assembleDebug assembleRelease
+
+      - name: Stage versioned APK artifacts
+        run: |
+          mkdir -p dist
+          VERSION="${{ steps.version.outputs.app_version }}"
+          cp app/build/outputs/apk/release/app-release.apk "dist/ComicFlow-v${VERSION}-release.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/ComicFlow-v${VERSION}-debug.apk"
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          ls -lh dist/
+
+      - name: Upload APK build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ComicFlow-v${{ steps.version.outputs.app_version }}-apks
+          path: |
+            dist/*.apk
+            dist/SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        if: |
+          github.event_name != 'pull_request' &&
+          (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.publish_release))
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.release_tag }}
+          name: ComicFlow ${{ steps.version.outputs.release_tag }}
+          files: |
+            dist/ComicFlow-v${{ steps.version.outputs.app_version }}-release.apk
+            dist/SHA256SUMS.txt
+          body: |
+            ### ComicFlow ${{ steps.version.outputs.release_tag }}
+
+            Offline-first native Android comic, manga, and manhwa reader built with Kotlin and Jetpack Compose.
+
+            **Included in this release:**
+            - `ComicFlow-v${{ steps.version.outputs.app_version }}-release.apk` — Signed Android release APK (`minSdk 24`, `targetSdk 36`)
+            - `SHA256SUMS.txt` — Integrity checksums
+
+            **Highlights in v0.1:**
+            - Adaptive Reader: Horizontal Paged (LTR & RTL Manga), Vertical Webtoon, Double-Page Spread & Smart Spread Detection
+            - Dark-Room Eye Comfort Engine: Warmth, Sepia, Contrast, Soft-Dark & Smart White-Panel Dimming
+            - Archive & Bundle Analyzer: `CBZ`, `ZIP`, `CBR`, `RAR`, `CB7`, `7Z`, `CBT`, `TAR` + nested chapter pack splitter
+            - Image Processing Studio: `WebP`, `JPEG`, `PNG`, `AVIF`, `HEIF`, `TGA` decoding & Lanczos-3 / Bicubic / Manga SR upscaling
+            - Built-in 5-page sample comic + Android SAF File Picker & Photo Picker
+          generate_release_notes: true
+          make_latest: true

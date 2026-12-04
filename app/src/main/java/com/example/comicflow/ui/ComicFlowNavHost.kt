@@ -44,6 +44,7 @@ import androidx.navigation.navArgument
 import com.example.comicflow.AppContainer
 import com.example.comicflow.ui.components.BundleProposalDialog
 import com.example.comicflow.ui.library.LibraryViewModel
+import com.example.comicflow.ui.screens.AboutScreen
 import com.example.comicflow.ui.screens.HomeScreen
 import com.example.comicflow.ui.screens.LibraryScreen
 import com.example.comicflow.ui.screens.ReaderScreen
@@ -58,6 +59,7 @@ object ComicFlowRoutes {
     const val LIBRARY = "library"
     const val TOOLS = "tools"
     const val SETTINGS = "settings"
+    const val ABOUT = "about"
     const val SERIES_DETAIL = "series/{seriesId}"
     const val READER = "reader/{chapterId}"
 
@@ -267,7 +269,16 @@ fun ComicFlowAppShell(container: AppContainer) {
                     }
 
                     composable(ComicFlowRoutes.SETTINGS) {
-                        SettingsScreen(settingsViewModel = settingsViewModel)
+                        SettingsScreen(
+                            settingsViewModel = settingsViewModel,
+                            onOpenAbout = { navController.navigate(ComicFlowRoutes.ABOUT) }
+                        )
+                    }
+
+                    composable(ComicFlowRoutes.ABOUT) {
+                        AboutScreen(
+                            onBack = { navController.popBackStack() }
+                        )
                     }
 
                     composable(

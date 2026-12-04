@@ -13,4 +13,6 @@
     <string name="action_share">Share</string>
     <string name="action_delete">Delete</string>
     <string name="action_edit">Edit</string>
+    <string name="nav_about">About</string>
+    <string name="about_title">About ComicFlow</string>
 </resources>
