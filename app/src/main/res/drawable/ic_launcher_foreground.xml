@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Back comic page frame -->
+    <path
+        android:fillColor="#FF26A69A"
+        android:pathData="M34,27 L72,27 C75.3,27 78,29.7 78,33 L78,73 C78,76.3 75.3,79 72,79 L34,79 Z" />
+    <!-- Front crisp white open comic book / panel frame -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M28,31 C28,28.8 29.8,27 32,27 L64,27 C67.3,27 70,29.7 70,33 L70,75 C70,78.3 67.3,81 64,81 L32,81 C29.8,81 28,79.2 28,77 Z" />
+    <!-- Comic panel gutter lines inside front page -->
+    <path
+        android:fillColor="#FF0E1B20"
+        android:pathData="M35,35 L63,35 L63,50 L35,50 Z" />
+    <path
+        android:fillColor="#FF00897B"
+        android:pathData="M35,54 L47,54 L47,73 L35,73 Z" />
+    <path
+        android:fillColor="#FF1C2E35"
+        android:pathData="M51,54 L63,54 L63,73 L51,73 Z" />
+</vector>

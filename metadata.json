@@ -1,0 +1,6 @@
+{
+  "name": "ComicFlow",
+  "description": "Offline-first native Android comic, manga, and manhwa reader with smart archive management, dark-room eye comfort controls, and image processing studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
