@@ -106,6 +106,14 @@ fun ComicFlowAppShell(container: AppContainer) {
         }
     }
 
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickMultipleVisualMedia()
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            libraryViewModel.importDocuments(uris, settingsState.preferences.copyImportedToLibrary)
+        }
+    }
+
     val folderLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
@@ -119,6 +127,14 @@ fun ComicFlowAppShell(container: AppContainer) {
     ) { uri ->
         if (uri != null) {
             libraryViewModel.analyzeZipBundle(uri)
+        }
+    }
+
+    val saveSampleLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/vnd.comicbook+zip")
+    ) { uri ->
+        if (uri != null) {
+            libraryViewModel.exportSampleComicToUri(uri)
         }
     }
 
@@ -200,7 +216,12 @@ fun ComicFlowAppShell(container: AppContainer) {
                             onOpenChapter = { chId -> navController.navigate(ComicFlowRoutes.reader(chId)) },
                             onOpenSeries = { sId -> navController.navigate(ComicFlowRoutes.seriesDetail(sId)) },
                             onImportArchives = { multiArchiveLauncher.launch(arrayOf("*/*")) },
-                            onAnalyzeBundle = { bundleLauncher.launch(arrayOf("application/zip", "application/x-cbz", "*/*")) }
+                            onAnalyzeBundle = { bundleLauncher.launch(arrayOf("application/zip", "application/x-cbz", "*/*")) },
+                            onLoadSampleComic = {
+                                libraryViewModel.loadSampleComic { chId ->
+                                    navController.navigate(ComicFlowRoutes.reader(chId))
+                                }
+                            }
                         )
                     }
 
@@ -215,8 +236,21 @@ fun ComicFlowAppShell(container: AppContainer) {
                             onToggleLayout = libraryViewModel::toggleLayoutMode,
                             onOpenSeries = { sId -> navController.navigate(ComicFlowRoutes.seriesDetail(sId)) },
                             onImportFiles = { multiArchiveLauncher.launch(arrayOf("*/*")) },
+                            onImportImages = {
+                                imagePickerLauncher.launch(
+                                    androidx.activity.result.PickVisualMediaRequest(
+                                        ActivityResultContracts.PickVisualMedia.ImageOnly
+                                    )
+                                )
+                            },
                             onImportFolder = { folderLauncher.launch(null) },
                             onAnalyzeBundle = { bundleLauncher.launch(arrayOf("application/zip", "application/x-cbz", "*/*")) },
+                            onLoadSampleComic = {
+                                libraryViewModel.loadSampleComic()
+                            },
+                            onSaveSampleComicToDevice = {
+                                saveSampleLauncher.launch("ComicFlow_Sample_Issue_01.cbz")
+                            },
                             onRescanFolders = {
                                 libraryViewModel.rescanWatchedFolders(settingsState.preferences.copyImportedToLibrary)
                             },

@@ -94,6 +94,26 @@ class ToolsViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    fun loadSamplePageForStudio() {
+        viewModelScope.launch {
+            val uri = container.storageManager.copySampleComicAssetToManagedLibrary().getOrNull() ?: return@launch
+            val inspect = container.archiveHandler.inspectArchive(uri.toString())
+            val page = inspect.pages.getOrNull(1) ?: inspect.pages.firstOrNull() ?: return@launch
+            val bytes = container.archiveHandler.openPageBytes(uri.toString(), null, page.entryPath) ?: return@launch
+            val bmp = container.imageDecoder.decodeFullForProcessing(bytes, page.fileName) ?: return@launch
+            _uiState.update {
+                it.copy(
+                    studioSourceName = page.fileName,
+                    studioSourceBitmap = bmp,
+                    studioOutputBitmap = null,
+                    studioSourceSizeBytes = bytes.size.toLong(),
+                    studioEstimatedOutputBytes = null,
+                    statusMessage = "Loaded sample page ${page.fileName} (${bmp.width}x${bmp.height})"
+                )
+            }
+        }
+    }
+
     fun loadStudioImage(uri: Uri) {
         viewModelScope.launch {
             val bytes = container.storageManager.readRawUriBytes(uri) ?: run {

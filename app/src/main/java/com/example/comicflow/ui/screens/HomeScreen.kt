@@ -52,6 +52,7 @@ fun HomeScreen(
     onOpenSeries: (Long) -> Unit,
     onImportArchives: () -> Unit,
     onAnalyzeBundle: () -> Unit,
+    onLoadSampleComic: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -104,14 +105,25 @@ fun HomeScreen(
                 EmptyStatePanel(
                     icon = Icons.AutoMirrored.Filled.MenuBook,
                     title = "Your offline comic sanctuary is ready",
-                    subtitle = "Import CBZ, CBR, ZIP, 7Z, TAR/TAR.GZ archives, image folders, or multi-chapter ZIP bundles to begin reading.",
+                    subtitle = "Import CBZ, CBR, ZIP, 7Z, TAR/TAR.GZ archives, image folders, or load the built-in 5-page sample comic to test reading & filters immediately.",
                     action = {
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Button(onClick = onImportArchives) {
-                                Text("Import Comics")
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Button(
+                                onClick = onLoadSampleComic,
+                                modifier = Modifier.testTag("load_sample_comic_button")
+                            ) {
+                                Text("Load & Read Sample Comic")
                             }
-                            OutlinedButton(onClick = onAnalyzeBundle) {
-                                Text("Analyze ZIP Bundle")
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                OutlinedButton(onClick = onImportArchives) {
+                                    Text("Android File Picker")
+                                }
+                                OutlinedButton(onClick = onAnalyzeBundle) {
+                                    Text("ZIP Bundle")
+                                }
                             }
                         }
                     }

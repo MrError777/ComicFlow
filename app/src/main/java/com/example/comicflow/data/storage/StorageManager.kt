@@ -58,6 +58,29 @@ class StorageManager(
             }
         }
 
+    suspend fun copySampleComicAssetToManagedLibrary(): Result<Uri> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val dest = File(managedLibraryDir, "ComicFlow_Sample_Issue_01.cbz")
+                if (!dest.exists() || dest.length() == 0L) {
+                    context.assets.open("sample_comicflow_demo.cbz").use { input ->
+                        FileOutputStream(dest).use { output ->
+                            input.copyTo(output)
+                        }
+                    }
+                }
+                Uri.fromFile(dest)
+            }
+        }
+
+    suspend fun readSampleComicAssetBytes(): ByteArray? = withContext(Dispatchers.IO) {
+        try {
+            context.assets.open("sample_comicflow_demo.cbz").use { it.readBytes() }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
     suspend fun saveCoverBitmapBytes(seriesId: Long, bytes: ByteArray): String =
         withContext(Dispatchers.IO) {
             val file = File(coversDir, "cover_${seriesId}_${System.currentTimeMillis()}.jpg")

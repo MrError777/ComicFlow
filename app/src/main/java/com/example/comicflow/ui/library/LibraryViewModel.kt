@@ -236,6 +236,43 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    fun loadSampleComic(onReadyToRead: ((Long) -> Unit)? = null) {
+        viewModelScope.launch {
+            isImporting.value = true
+            val uriRes = container.storageManager.copySampleComicAssetToManagedLibrary()
+            uriRes.onSuccess { uri ->
+                val res = repo.importDocuments(listOf(uri), copyToAppLibrary = false)
+                isImporting.value = false
+                statusBanner.value = if (res.importedChapters > 0) {
+                    "Loaded Sample Comic (5 pages, includes 2-page spread)"
+                } else {
+                    "Sample Comic is already in your library"
+                }
+                res.firstChapterId?.let { chId -> onReadyToRead?.invoke(chId) }
+            }.onFailure { err ->
+                isImporting.value = false
+                statusBanner.value = err.message ?: "Failed to load sample comic"
+            }
+        }
+    }
+
+    fun exportSampleComicToUri(destUri: Uri) {
+        viewModelScope.launch {
+            val bytes = container.storageManager.readSampleComicAssetBytes()
+            if (bytes == null) {
+                statusBanner.value = "Sample comic asset unavailable"
+                return@launch
+            }
+            container.storageManager.writeBytesToExportUri(destUri, bytes)
+                .onSuccess { size ->
+                    statusBanner.value = "Saved sample CBZ (${size / 1024} KB). Pick it anytime via Android File Picker."
+                }
+                .onFailure { err ->
+                    statusBanner.value = err.message ?: "Could not save sample CBZ"
+                }
+        }
+    }
+
     fun importWatchedFolder(treeUri: Uri, copyToAppLibrary: Boolean) {
         viewModelScope.launch {
             isImporting.value = true

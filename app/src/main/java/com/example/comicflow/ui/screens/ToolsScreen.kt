@@ -171,6 +171,7 @@ fun ToolsScreen(
                         studioImagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     },
                     onPickFile = { studioDocPicker.launch(arrayOf("image/*")) },
+                    onLoadSamplePage = toolsViewModel::loadSamplePageForStudio,
                     onUpdateOptions = toolsViewModel::updateEnhancementOptions,
                     onRunProcess = toolsViewModel::runStudioProcessing,
                     onExportResult = {
@@ -283,6 +284,7 @@ private fun StudioCategorySection(
     state: ToolsUiState,
     onPickPhoto: () -> Unit,
     onPickFile: () -> Unit,
+    onLoadSamplePage: () -> Unit,
     onUpdateOptions: ((com.example.comicflow.core.model.EnhancementOptions) -> com.example.comicflow.core.model.EnhancementOptions) -> Unit,
     onRunProcess: () -> Unit,
     onExportResult: () -> Unit
@@ -302,7 +304,10 @@ private fun StudioCategorySection(
                         Text("Photo Picker")
                     }
                     OutlinedButton(onClick = onPickFile, modifier = Modifier.weight(1f)) {
-                        Text("Browse File")
+                        Text("File Picker")
+                    }
+                    OutlinedButton(onClick = onLoadSamplePage) {
+                        Text("Sample")
                     }
                 }
                 state.studioSourceBitmap?.let { src ->

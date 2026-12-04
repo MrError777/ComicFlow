@@ -81,8 +81,11 @@ fun LibraryScreen(
     onToggleLayout: () -> Unit,
     onOpenSeries: (Long) -> Unit,
     onImportFiles: () -> Unit,
+    onImportImages: () -> Unit,
     onImportFolder: () -> Unit,
     onAnalyzeBundle: () -> Unit,
+    onLoadSampleComic: () -> Unit,
+    onSaveSampleComicToDevice: () -> Unit,
     onRescanFolders: () -> Unit,
     onCreateSeries: (String, String) -> Unit,
     modifier: Modifier = Modifier
@@ -107,11 +110,19 @@ fun LibraryScreen(
                     onDismissRequest = { showImportMenu = false }
                 ) {
                     DropdownMenuItem(
-                        text = { Text("Import CBZ / CBR / 7Z / Images") },
+                        text = { Text("Android File Picker (Archives & Files)") },
                         leadingIcon = { Icon(Icons.Default.LibraryBooks, contentDescription = null) },
                         onClick = {
                             showImportMenu = false
                             onImportFiles()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Android Photo Picker (Comic Images)") },
+                        leadingIcon = { Icon(Icons.Default.LibraryBooks, contentDescription = null) },
+                        onClick = {
+                            showImportMenu = false
+                            onImportImages()
                         }
                     )
                     DropdownMenuItem(
@@ -123,11 +134,27 @@ fun LibraryScreen(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Add Folder to Library") },
+                        text = { Text("Pick Folder (SAF Tree)") },
                         leadingIcon = { Icon(Icons.Default.FolderOpen, contentDescription = null) },
                         onClick = {
                             showImportMenu = false
                             onImportFolder()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Load Built-in Sample Comic") },
+                        leadingIcon = { Icon(Icons.Default.LibraryBooks, contentDescription = null) },
+                        onClick = {
+                            showImportMenu = false
+                            onLoadSampleComic()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Save Sample CBZ to Device") },
+                        leadingIcon = { Icon(Icons.Default.FolderZip, contentDescription = null) },
+                        onClick = {
+                            showImportMenu = false
+                            onSaveSampleComicToDevice()
                         }
                     )
                     DropdownMenuItem(
@@ -266,8 +293,21 @@ fun LibraryScreen(
                     },
                     action = if (uiState.allSeriesStats.isEmpty()) {
                         {
-                            Button(onClick = onImportFiles) {
-                                Text("Import Archives")
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Button(onClick = onLoadSampleComic) {
+                                    Text("Load Sample Comic")
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    androidx.compose.material3.OutlinedButton(onClick = onImportFiles) {
+                                        Text("File Picker")
+                                    }
+                                    androidx.compose.material3.OutlinedButton(onClick = onImportImages) {
+                                        Text("Photo Picker")
+                                    }
+                                }
                             }
                         }
                     } else null
